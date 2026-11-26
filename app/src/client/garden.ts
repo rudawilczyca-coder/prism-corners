@@ -134,6 +134,9 @@ export async function mountGarden(o: Opts): Promise<{ goTo: (slug: string, focus
   const slotCount = count * GROVE_SIZE;
   const occupied = new Uint8Array(slotCount); // by plot - 1
   const tintOf = { resting: new Color(TINT.resting), moving: new Color(TINT.moving), at_home: new Color(TINT.at_home) };
+  // The light a lamp throws on leaves and ground. The glass, halo and sign keep the full tint, but a yellow-green
+  // light on green leaves reads as neon, so "at home" casts a softer, warmer version of its colour.
+  const lightOf = { ...tintOf, at_home: new Color(TINT.at_home).lerp(new Color(0xfff0d6), 0.55) };
   const haloPos = new Float32Array(slotCount * 3);
   const haloTint = new Float32Array(slotCount * 3);
   const haloSize = new Float32Array(slotCount);
@@ -1041,7 +1044,7 @@ export async function mountGarden(o: Opts): Promise<{ goTo: (slug: string, focus
         continue;
       }
       const e = Math.min(1, h.b + h.bump) + 0.3 * h.pulse;
-      L.light.color.copy(tintOf[h.state] || tintOf.resting);
+      L.light.color.copy(lightOf[h.state] || lightOf.resting);
       L.light.position.set(h.x, h.lightY + 0.1, h.z);
       L.light.intensity = (5 + 9 * e) * L.k;
     }
