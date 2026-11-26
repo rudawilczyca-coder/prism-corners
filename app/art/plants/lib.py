@@ -326,20 +326,50 @@ class Mesh:
                  [(0, 2, 1), (0, 3, 2), (0, 4, 3), (0, 1, 4), (5, 1, 2), (5, 2, 3), (5, 3, 4), (5, 4, 1)], True)
 
     def foliage(self, center, radii, c0, c1, n=24, leaf=0.4, width=0.55, w=0.3, w_tip=0.5, segs=2, mid=False, shape=LANCE,
-                core=0.5, droop=0.4, fold=0.3, lo=-0.4, out=0.5, smooth=True, dense=1.5, hang=0.3):
+                core=0.5, droop=0.4, fold=0.3, lo=-0.4, out=0.5, smooth=True, dense=1.5, hang=0.3, depth=0.0):
         """A clump of leaves: lozenge leaves (see diamond) shingled over a dark faceted core, each one lying on the
         clump with its face turned outward, so whole diamonds show. Darker low and inside, lighter at the tips and on
         top, and every leaf a slightly different value. This is what canopies and shrubs are made of.
-        (segs, mid, shape, smooth and out are kept for the callers' sake; lozenges do not use them.)"""
+        (segs, mid, shape, smooth and out are kept for the callers' sake; lozenges do not use them.)
+        depth > 0 (shrubs seen up close): the core shrinks and roughens, a second, deeper shell of smaller, darker
+        leaves fills the gaps (depth = its share of the outer count), and the outer leaves stand at a wider spread of
+        heights, so a gap shows shadowed leaves and the outline breaks up instead of reading as a ball with leaves on."""
         center = Vector(center)
         if isinstance(radii, (int, float)):
             radii = (radii, radii, radii)
         if core:
-            k = max(core, 0.68)
-            self.blob(center, tuple(r * k for r in radii), mul(c0, 0.92), mul(c0, 0.58), sub=0, noise=0.12, w=w, smooth=False)
+            if depth:
+                self.blob(center, tuple(r * 0.52 for r in radii), mul(c0, 0.78), mul(c0, 0.5), sub=0, noise=0.3, w=w,
+                          smooth=False)
+            else:
+                k = max(core, 0.68)
+                self.blob(center, tuple(r * k for r in radii), mul(c0, 0.92), mul(c0, 0.58), sub=0, noise=0.12, w=w,
+                          smooth=False)
+        down = Vector((0, -1, 0))
+        if depth:
+            # the inner shell: smaller leaves, lower in value, sitting between core and skin
+            ni = self.n(n * dense * depth, 5)
+            ph = self.rnd(0, 6.28)
+            for i in range(ni):
+                y = 1 - (i + 0.5) / ni * (1 - lo)
+                az = i * 2.399 + ph
+                u = pol(az, math.asin(max(-1.0, min(1.0, y))))
+                t = (y - lo) / (1 - lo)
+                ln = leaf * self.rnd(0.6, 0.8) * (1.0 if self.q >= 1 else 1.25)
+                h = pol(az + self.rnd(-1.5, 1.5), self.rnd(-0.3, 0.4)) + down * (hang * 0.6)
+                tang = h - u * h.dot(u)
+                if tang.length < 1e-3:
+                    tang = pol(az + 1.57, 0)
+                d = (tang.normalized() + u * 0.35).normalized()
+                skin = center + Vector((u.x * radii[0], u.y * radii[1], u.z * radii[2])) * self.rnd(0.58, 0.7)
+                p = skin - d * (ln * 0.4)
+                base_c = self.jit(mul(c0, 0.62 + 0.14 * t), 0.05)
+                tip_c = self.jit(mul(mix(c0, c1, 0.5), 0.6 + 0.16 * t), 0.05)
+                self.diamond(p, d, ln, ln * max(width, 0.3) * 1.1, base_c, tip_c, w, w_tip * 0.8, up=u,
+                             fold=abs(fold) * 0.8 + 0.08, droop=0.1 + droop * 0.15, value=self.rnd(0.78, 1.0))
         n = self.n(n * dense, 7)
         ph = self.rnd(0, 6.28)
-        down = Vector((0, -1, 0))
+        r_lo, r_hi = (0.74, 1.0) if depth else (0.76, 0.9)
         for i in range(n):
             y = 1 - (i + 0.5) / n * (1 - lo)
             az = i * 2.399 + ph
@@ -353,7 +383,7 @@ class Mesh:
             if tang.length < 1e-3:
                 tang = pol(az + 1.57, 0)
             d = (tang.normalized() + u * 0.22).normalized()
-            skin = center + Vector((u.x * radii[0], u.y * radii[1], u.z * radii[2])) * self.rnd(0.76, 0.9)
+            skin = center + Vector((u.x * radii[0], u.y * radii[1], u.z * radii[2])) * self.rnd(r_lo, r_hi)
             p = skin - d * (ln * 0.42)
             base_c = self.jit(mix(mul(c0, 0.8), c0, t), 0.05)
             tip_c = self.jit(mix(mul(c1, 0.74), c1, t), 0.06)

@@ -349,7 +349,7 @@ def jasmine(seed=7, q=1.0):
     for c, r in masses:
         # glossy pointed leaves, shingled
         m.foliage(c, r, mul(dark, 0.9), dark_l, n=20, leaf=0.24, width=0.52, w=0.2, w_tip=0.45, mid=True, lo=-0.6, fold=0.4,
-                  droop=0.35, out=0.45)
+                  droop=0.35, out=0.45, depth=0.55)
     # white stars scattered over the leaves, each with a warm yellow heart
     nf = m.n(26, 12)
     m.ao_floor = 0.9
@@ -617,7 +617,7 @@ def rose(seed=12, q=1.0):
               (V(-0.2, 0.66, -0.1), (0.28, 0.22, 0.25)), (V(0.02, 0.8, -0.05), (0.23, 0.18, 0.23))]
     for c, r in masses:
         m.foliage(c, r, mul(dk, 0.85), mix(dk, LEAF, 0.75), n=17, leaf=0.25, width=0.55, w=0.2, w_tip=0.45, mid=True,
-                  lo=-0.55, fold=0.3, droop=0.35, out=0.45)
+                  lo=-0.55, fold=0.3, droop=0.35, out=0.45, depth=0.55)
     # blooms: at cane tips and tucked in the foliage
     blooms = []
     for pts, az in tips[:5]:
