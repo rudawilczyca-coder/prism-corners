@@ -1,0 +1,50 @@
+{
+  // The Prism Garden: one Worker serving static assets + server-rendered pages + /api/*.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "prism-garden",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+
+  // Static files (CSS, built JS, favicon). Everything else falls through to the Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "prism-garden",
+      // TODO(deploy): replace with the id printed by `npx wrangler d1 create prism-garden`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "r2_buckets": [
+    { "binding": "IMAGES", "bucket_name": "prism-garden-images" }
+  ],
+
+  // Daily purge: expired rate-limit rows, old IP hashes. 03:17 UTC.
+  "triggers": { "crons": ["17 3 * * *"] },
+
+  "vars": {
+    // Cloudflare's official always-pass TEST sitekey. The Worker refuses to accept the
+    // matching test SECRET on any host other than localhost, so a forgotten swap fails closed.
+    // TODO(deploy): replace with the real Turnstile sitekey for theprism.garden.
+    "TURNSTILE_SITEKEY": "1x00000000000000000000AA",
+    "SITE_URL": "https://theprism.garden"
+  },
+
+  // Secrets (never in this file): ADMIN_KEY, TURNSTILE_SECRET, IP_SALT.
+  // Local dev reads them from .dev.vars (see .dev.vars.example).
+
+  // TODO(deploy): uncomment once the zone is active on the account.
+  // "routes": [
+  //   { "pattern": "theprism.garden", "custom_domain": true },
+  //   { "pattern": "www.theprism.garden", "custom_domain": true }
+  // ],
+
+  "observability": { "enabled": true }
+}

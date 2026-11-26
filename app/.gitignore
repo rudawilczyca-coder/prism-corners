@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+public/assets/*.js
+public/assets/*.js.map
+public/assets/chunks/
+*.log
+art/**/build/
+__pycache__/
+screenshots/wip/

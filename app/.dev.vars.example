@@ -1,0 +1,5 @@
+# Local development only. Copy to .dev.vars (gitignored). Never put production values here.
+# Cloudflare's official always-pass Turnstile TEST secret (only accepted on localhost):
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+ADMIN_KEY=dev-admin-key-local-only-0000
+IP_SALT=dev-salt-local-only

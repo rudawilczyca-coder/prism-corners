@@ -1,0 +1,26 @@
+{
+  "name": "prism-garden",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('public/assets/chunks',{recursive:true,force:true})\" && vite build",
+    "dev": "npm run build && wrangler dev --local",
+    "migrate:local": "wrangler d1 migrations apply prism-garden --local",
+    "seed:local": "node scripts/seed-demo.mjs",
+    "test": "npm run build && vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.client.json",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.9.2",
+    "@cloudflare/workers-types": "^5.20261124.1",
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/three": "^0.187.0",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.168.0"
+  }
+}
