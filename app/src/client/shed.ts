@@ -29,6 +29,18 @@ const T = {
   flagged: 'check on them',
   done: 'Done.',
   failed: 'That did not work: ',
+  holds: 'Holds',
+  holdOpen: 'Keep as evidence…',
+  holdWhy: 'Why this is held (who asked, case or report number)',
+  holdPlace: 'Place a hold',
+  holdNote: 'A hold copies this as it is now and keeps its pictures, even if the keeper deletes it. It stays out of the garden either way. Release it when the reason is over.',
+  holdsEmpty: 'Nothing is held.',
+  showReleased: 'Show released holds too',
+  releaseWhy: 'Why it can go now',
+  release: 'Release the hold',
+  releaseNote: 'Releasing finishes any deletion the keeper asked for while it was held.',
+  kept: 'What was kept',
+  download: 'Download the record',
   csam: 'If you suspect a picture shows child sexual abuse: do not open or share it. Remove it with the reason “illegal”, and follow OPS.md (preserve, report to Dyżurnet.pl, tell Alice).',
 };
 
@@ -37,7 +49,8 @@ const root = document.getElementById('shed')!;
 let key = sessionStorage.getItem('shed-key') || '';
 let gardener = sessionStorage.getItem('shed-name') || '';
 let reasons: Record<string, string> = {};
-let view: 'waiting' | 'browse' | 'log' = 'waiting';
+let view: 'waiting' | 'browse' | 'log' | 'holds' = 'waiting';
+let showReleased = false;
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...kids: (Node | string | null | undefined)[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
@@ -157,12 +170,37 @@ function actions(item: Item, allowed: string[], uid: string): HTMLElement {
   );
 }
 
+// Corners, notes and pictures can be held, whatever their status: a removed thing may be exactly the evidence.
+function holdForm(item: Item): HTMLElement | null {
+  if (!['corner', 'note', 'image'].includes(item.type)) return null;
+  const uid = `hold-${item.type}-${item.id}`;
+  const why = h('input', { id: uid, maxlength: 1000, required: true });
+  const place = async () => {
+    if (!why.value.trim()) return say(T.failed + 'reason_text_required');
+    const res = await api('/hold', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: item.type, id: item.id, reason: why.value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) say(`${T.done} hold ${data.hold}: ${item.type} ${item.id}, ${data.objects} picture(s) kept.`);
+    else say(T.failed + (data.error || res.status));
+  };
+  return h('details', { class: 'shed-hold' },
+    h('summary', {}, T.holdOpen),
+    h('p', { class: 'hint' }, T.holdNote),
+    h('p', {}, h('label', { for: uid }, T.holdWhy), why),
+    h('button', { class: 'button quiet small', type: 'button', onclick: place }, T.holdPlace),
+  );
+}
+
 function card(item: Item, title: string, body: (Node | null)[], allowed: string[]): HTMLElement {
   const flags: string[] = item.flags || [];
   return h('article', { class: 'shed-item' + (flags.length ? ' flagged' : '') },
     h('h3', {}, title, ...flags.map((f) => h('span', { class: 'flag' }, f === 'self_harm' ? `self-harm words: ${T.flagged}` : f))),
     ...body,
     allowed.length ? actions(item, allowed, `${item.type}-${item.id}`) : null,
+    holdForm(item),
   );
 }
 
@@ -256,6 +294,55 @@ async function renderLog(box: HTMLElement): Promise<void> {
   box.append(table);
 }
 
+// Held pictures are never shown, here or anywhere: only the copied rows and how many objects are pinned.
+async function renderHolds(box: HTMLElement): Promise<void> {
+  const toggle = h('input', { id: 'holds-released', type: 'checkbox', checked: showReleased });
+  toggle.addEventListener('change', () => { showReleased = toggle.checked; void render(); });
+  box.append(h('p', {}, h('label', { class: 'inline-check', for: 'holds-released' }, toggle, T.showReleased)));
+  const res = await api(`/holds?active=${showReleased ? 0 : 1}`);
+  if (!res.ok) return gate(T.wrongKey);
+  const d = await res.json();
+  if (!d.holds.length) box.append(h('p', { class: 'empty' }, T.holdsEmpty));
+  for (const hd of d.holds as Item[]) {
+    const record = JSON.stringify(hd, null, 2);
+    const download = h('a', {
+      class: 'button quiet small',
+      href: URL.createObjectURL(new Blob([record], { type: 'application/json' })),
+      download: `prism-hold-${hd.id}-${hd.target_type}-${hd.target_id}.json`,
+    }, T.download);
+    const released = hd.released_at != null;
+    const uid = `release-${hd.id}`;
+    const why = h('input', { id: uid, maxlength: 1000 });
+    const release = async () => {
+      if (!why.value.trim()) return say(T.failed + 'reason_text_required');
+      const r = await api(`/hold/${hd.id}/release`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ reason: why.value }),
+      });
+      const out = await r.json().catch(() => ({}));
+      if (r.ok) {
+        say(`${T.done} hold ${hd.id} released; ${out.deleted} object(s) deleted, ${out.still_held_elsewhere} still held by another hold.`);
+        await render();
+      } else say(T.failed + (out.error || r.status));
+    };
+    box.append(h('article', { class: 'shed-item' },
+      h('h3', {}, `Hold ${hd.id}: ${hd.target_type} ${hd.target_id}${released ? ' (released)' : ''}`),
+      rows([
+        ['Why', hd.reason], ['By', hd.actor], ['Since', when(hd.created_at)], ['Pictures kept', String(hd.objects)],
+        ['Released', released ? `${when(hd.released_at)} by ${hd.released_by}: ${hd.release_reason}` : ''],
+      ]),
+      h('details', {}, h('summary', {}, T.kept), h('pre', { class: 'shed-record' }, record)),
+      h('p', {}, download),
+      released ? null : h('div', { class: 'shed-act' },
+        h('p', { class: 'hint' }, T.releaseNote),
+        h('p', {}, h('label', { for: uid }, T.releaseWhy), why),
+        h('button', { class: 'button danger-button small', type: 'button', onclick: release }, T.release),
+      ),
+    ));
+  }
+}
+
 async function render(): Promise<void> {
   const tab = (id: typeof view, label: string) =>
     h('button', { class: 'button quiet small', type: 'button', 'aria-pressed': String(view === id), onclick: () => { view = id; void render(); } }, label);
@@ -263,7 +350,7 @@ async function render(): Promise<void> {
   root.replaceChildren(
     h('p', { class: 'notice' }, T.csam),
     h('div', { class: 'shed-tabs' },
-      tab('waiting', T.waiting), tab('browse', T.browse), tab('log', T.log),
+      tab('waiting', T.waiting), tab('browse', T.browse), tab('log', T.log), tab('holds', T.holds),
       h('button', { class: 'button quiet small', type: 'button', onclick: () => void render() }, T.refresh),
       h('button', { class: 'button quiet small', type: 'button', onclick: () => { sessionStorage.removeItem('shed-key'); key = ''; gate(); } }, T.lock),
     ),
@@ -272,6 +359,7 @@ async function render(): Promise<void> {
   );
   if (view === 'waiting') await renderWaiting(box);
   else if (view === 'browse') await renderBrowse(box);
+  else if (view === 'holds') await renderHolds(box);
   else await renderLog(box);
 }
 

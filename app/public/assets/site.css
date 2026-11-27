@@ -242,6 +242,10 @@ label + .hint, input + .hint, textarea + .hint { display: block; margin-top: 0.3
 .shed-item dl { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.25rem 0.9rem; margin: 0 0 0.75rem; }
 .shed-item dt { color: var(--muted); }
 .shed-item dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.inline-check { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.shed-hold { margin-top: 0.6rem; border-top: 1px dashed var(--plot-edge); padding-top: 0.5rem; }
+.shed-hold summary { cursor: pointer; color: var(--muted); }
+.shed-record { max-height: 18rem; overflow: auto; font-size: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .shed-item img { max-width: 100%; max-height: 22rem; height: auto; border-radius: 0.5rem; display: block; margin-bottom: 0.3rem; }
 .shed-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
 .shed-act { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
