@@ -6,6 +6,7 @@
 
 import { EditPayload, EditRow, ImageRow } from './db';
 import { isAdmin, ipHash, takeRate } from './guard';
+import { listHolds, placeHold, releaseHold } from './holds';
 import { applyEdit, Ctx, serveObject } from './public';
 import { cleanLine, cleanText, json, now } from './util';
 
@@ -36,6 +37,10 @@ export async function adminRoute(ctx: Ctx, path: string): Promise<Response> {
     return serveObject(ctx, row.r2_key, row.mime, 'private, no-store');
   }
   if (req.method === 'POST' && path === '/act') return act(ctx);
+  if (req.method === 'GET' && path === '/holds') return listHolds(ctx);
+  if (req.method === 'POST' && path === '/hold') return placeHold(ctx);
+  const rel = /^\/hold\/(\d+)\/release$/.exec(path);
+  if (req.method === 'POST' && rel) return releaseHold(ctx, Number(rel[1]));
   return json({ ok: false, error: 'not_found' }, 404);
 }
 

@@ -17,7 +17,7 @@ const lampRow = async (id: number): Promise<{ lamp: string | null; plot: number 
 describe('the lamp column (migration 0002)', () => {
   it('is added by a new migration, nullable, and leaves the first migration alone', async () => {
     const migrations = (workerEnv as any).TEST_MIGRATIONS as { name: string; queries: string[] }[];
-    expect(migrations.map((m) => m.name)).toEqual(['0001_init.sql', '0002_corner_lamp.sql']);
+    expect(migrations.map((m) => m.name).slice(0, 2)).toEqual(['0001_init.sql', '0002_corner_lamp.sql']);
     expect(migrations[0].queries.join('\n')).not.toMatch(/^\s*lamp\s+TEXT|ADD COLUMN/im); // 0001 is as it was: the column lives in 0002 only
     expect(migrations[1].queries.join('\n')).toMatch(/ALTER TABLE corners ADD COLUMN lamp TEXT/);
 

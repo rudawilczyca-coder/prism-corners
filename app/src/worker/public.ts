@@ -7,6 +7,7 @@ import {
   CornerRow, EditPayload, EditRow, ImageRow, NoteRow,
   craneTotal, cornerImages, cornerPlace, firstCorners, gardenCorners, gardenSummary, groveCorners, getCornerByTokenHash, getLiveCorner, listLiveCorners, liveNotes,
 } from './db';
+import { deleteObjects } from './holds';
 import { LIMITS, NotConfigured, hasSelfHarmSignal, ipHash, takeRate, verifyTurnstile } from './guard';
 import { CleanImage, MAX_IMAGE_BYTES, MAX_IMAGE_SIDE, cleanImage } from './images';
 import { aboutBody, aboutTitle, privacyBody, privacyTitle, termsBody, termsTitle } from './legal.en';
@@ -777,8 +778,9 @@ export async function removeEditImage(ctx: Ctx, token: string, imageId: number):
   if (g instanceof Response) return g;
   const img = await ctx.env.DB.prepare('SELECT * FROM images WHERE id = ? AND corner_id = ?').bind(imageId, g.corner.id).first<ImageRow>();
   if (!img) return notFound(ctx);
-  // A keeper taking their own picture down is a real deletion: object and row.
-  await ctx.env.IMAGES.delete(img.r2_key);
+  // A keeper taking their own picture down is a real deletion: object and row,
+  // unless a gardener has put the picture under a legal hold (then only the row goes; see holds.ts).
+  await deleteObjects(ctx.env, [img.r2_key]);
   await ctx.env.DB.prepare('DELETE FROM images WHERE id = ?').bind(img.id).run();
   return back(ctx, token, 'removed', '#pictures');
 }
@@ -827,7 +829,7 @@ export async function deleteCorner(ctx: Ctx, token: string): Promise<Response> {
     'SELECT r2_key FROM images WHERE corner_id = ?1 OR note_id IN (SELECT id FROM notes WHERE corner_id = ?1)',
   ).bind(corner.id).all<{ r2_key: string }>();
   const keys = results.map((r) => r.r2_key);
-  for (let i = 0; i < keys.length; i += 500) await env.IMAGES.delete(keys.slice(i, i + 500));
+  await deleteObjects(env, keys); // objects under a legal hold stay in R2 (holds.ts)
   await env.DB.batch([
     env.DB.prepare('DELETE FROM images WHERE corner_id = ?1 OR note_id IN (SELECT id FROM notes WHERE corner_id = ?1)').bind(corner.id),
     env.DB.prepare('DELETE FROM notes WHERE corner_id = ?').bind(corner.id),

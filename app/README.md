@@ -247,8 +247,13 @@ Blocking:
    suspected-CSAM procedure (never view, block, preserve, report to Dyżurnet.pl, tell Alice), the DSA
    Art. 18 police route, the 1-hour terrorist-content removal order inbox, who answers reports and in what
    time, lost-edit-link requests, and key rotation.
-   - Related gap in the code: a keeper can delete their corner, or a picture a gardener has already
-     removed, and that deletes the R2 object. "Preserve" needs a legal-hold flag that survives keeper deletion.
+   - ~~Related gap: keeper deletion destroyed R2 objects~~ **Done 27 Nov (migration 0003, `src/worker/holds.ts`):**
+     `POST /api/admin/hold {type: corner|note|image, id, reason}` copies the rows (never the edit-token hash) into
+     `holds.snapshot` and pins their R2 objects in `hold_keys`; a keeper's delete then removes the rows but leaves
+     the objects. `POST /api/admin/hold/<id>/release {reason}` ends it and deletes objects nothing else holds or
+     uses. `GET /api/admin/holds` lists them. Held pictures are never served, not even to gardeners ("never view").
+     Still open: a shed button for it (API only for now), and OPS.md must say who may place/release a hold and
+     how long. The hold also keeps the row's IP hash, which the daily purge would otherwise clear: say so in privacy.
 4. **Legal pages.** `/terms`, `/privacy`, `/about` are DRAFTs written by Sable (`src/worker/legal.en.ts`):
    they need a human legal read; the placeholders (controller name and address, contact email, DSA contact
    point: Alice personally or a role mailbox) must be filled; and there is **no Polish version** yet
