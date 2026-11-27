@@ -275,7 +275,12 @@ def signpost():
     # the arms: (height, length, width, which face, tilt, old paint on the tip)
     arms = ((1.56, 0.74, 0.165, 'front', 0.035, True), (1.34, 0.66, 0.15, 'back', -0.05, False), (1.13, 0.58, 0.14, 'side', 0.02, True))
     th = 0.03
-    for z, ln, wd, face, tilt, painted in arms:
+    # Where words go on each arm (garden-fingers.ts paints them): both faces, between the post and the old
+    # paint on the tip. Exported as w<arm><a|b><0..3><xyz>, corner order bottom-left, bottom-right, top-right,
+    # top-left as read by someone standing in front of that face, so the words run towards the tip on face a
+    # and away from it on face b, the way a finger-post is lettered.
+    frames = []
+    for k, (z, ln, wd, face, tilt, painted) in enumerate(arms):
         back_, point = -0.13, 0.115
         outline = [(back_, -wd / 2), (ln - point, -wd / 2), (ln, 0.0), (ln - point, wd / 2), (back_, wd / 2)]
         arm = Part()
@@ -284,8 +289,15 @@ def signpost():
         for nx, nz in ((-0.028, 0.034), (0.03, -0.036)):
             arm.add(nail(nx, -th / 2 - 0.001, nz))
         arm_low = prism(outline, -th / 2, th / 2, FINGER, jit=0.05, grad=(1, 1)).tf(rot=(PI / 2, 0, 0))
+        x0 = ps / 2 + 0.03
+        x1 = (back_ + 0.8 * (ln - back_) - 0.02) if painted else (ln - point - 0.025)
+        hz = wd * 0.34
+        ya = -th / 2 - 0.007 - 0.004
+        yb = th / 2 + 0.007 + 0.004
+        fa = Frame([(x0, ya, -hz), (x1, ya, -hz), (x1, ya, hz), (x0, ya, hz)])
+        fb = Frame([(x1, yb, -hz), (x0, yb, -hz), (x0, yb, hz), (x1, yb, hz)])
         off = ps / 2 + th / 2 + 0.001
-        for q in (arm, arm_low):
+        for q in (arm, arm_low, fa, fb):
             q.tf(rot=(0, -tilt, 0))
             if face == 'front':
                 q.tf(loc=(0, -off, z))
@@ -295,8 +307,14 @@ def signpost():
                 q.tf(rot=(0, 0, -PI / 2)).tf(loc=(-off, 0, z))
         post.add(arm)
         low.add(arm_low)
+        frames.append((k, 'a', fa))
+        frames.append((k, 'b', fb))
     post.tf(rot=lean)
     low.tf(rot=lean)
+    for k, side, fr in frames:
+        fr.tf(rot=lean)
+        for key, v in fr.props().items():
+            o.props[f'w{k}{side}{key[1:]}'] = v
     o.add(post, low=low)
     o.add(mound(R, 0.25, 0.085, ps / 2))
     # two wedge stones driven in beside the post, and a few lying about

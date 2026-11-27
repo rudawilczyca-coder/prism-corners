@@ -9,6 +9,7 @@ import {
   GROVE_SIZE, GROVE_SPACING, LAMP_IDS, RING_R, cellAt, groveCell, groveCenter, groveIndex, groveNeighbours, groveParent, hash01, lampFor, lampOf,
   parentDirection, plotPlace,
 } from '../shared/layout';
+import { FingerWords, fingerYaw } from './garden-fingers';
 import { Builder, Glow, Kit, Piece } from './garden-kit';
 import { Materials, TINT, Textures, makeWater, rng } from './garden-world';
 
@@ -293,6 +294,7 @@ export function buildChunk(ctx: BuildCtx, n: number, corners: CornerData[], lod:
   const G = new Builder(2048, 6144); // glass
   const gravel = new Gravel();
   const pools = new Pools();
+  const fingers = new FingerWords();
   const group = new Group();
   const placed: Placed[] = [];
   let water: Mesh | null = null;
@@ -432,7 +434,13 @@ export function buildChunk(ctx: BuildCtx, n: number, corners: CornerData[], lod:
         if (nearAngle(a, spokes, 0.26) || R() < 0.12) continue;
         B.add(edgeStones[i % 3], at(c.x + Math.cos(a) * (fr + 0.22), -0.015, c.z + Math.sin(a) * (fr + 0.22), -a + (R() - 0.5), 0.9 + R() * 0.5), stone());
       }
-      B.add(piece('signpost'), at(c.x + Math.cos(0.62) * (fr + 0.7), 0, c.z + Math.sin(0.62) * (fr + 0.7), 2.2, 1));
+      {
+        // The finger-post: turned so its arms follow the paths out, lettered with what lies each way (garden-fingers.ts).
+        const sp = kit.get('signpost')!;
+        const fm = at(c.x + Math.cos(0.62) * (fr + 0.7), 0, c.z + Math.sin(0.62) * (fr + 0.7), fingerYaw(sp, n, links), 1).clone();
+        B.add(piece('signpost'), fm);
+        fingers.add(sp, fm, n, ctx.count, featureOf);
+      }
       B.add(kit.get('rock_b')!, at(c.x + Math.cos(2.9) * (fr + 0.9), 0, c.z + Math.sin(2.9) * (fr + 0.9), 1, 1), shade());
       B.add(kit.get('fern_small')!, at(c.x + Math.cos(2.7) * (fr + 1.5), 0, c.z + Math.sin(2.7) * (fr + 1.5), 1, 1.6), shade());
     } else if (feature === 'pond') {
@@ -499,7 +507,13 @@ export function buildChunk(ctx: BuildCtx, n: number, corners: CornerData[], lod:
       B.add(piece('lamp_stone'), m, null, null);
       G.add(kit.get('lamp_stone_glass')!, m, [1.0, 0.86, 0.6], null, 1.9);
       pools.add(c.x + Math.cos(a) * 2.2, c.z + Math.sin(a) * 2.2, 2.4, _tint.set(0xffc880), 0.2);
-      B.add(piece('signpost'), at(c.x + Math.cos(a + 2.4) * 2.5, 0, c.z + Math.sin(a + 2.4) * 2.5, R() * 6.28, 1));
+      {
+        R(); // the yaw used to be random; the draw stays so nothing after it in this grove moves
+        const sp = kit.get('signpost')!;
+        const fm = at(c.x + Math.cos(a + 2.4) * 2.5, 0, c.z + Math.sin(a + 2.4) * 2.5, fingerYaw(sp, n, links), 1).clone();
+        B.add(piece('signpost'), fm);
+        fingers.add(sp, fm, n, ctx.count, featureOf);
+      }
       B.add(kit.get('fern_small')!, at(c.x + Math.cos(a + 4) * 1.9, 0, c.z + Math.sin(a + 4) * 1.9, 0, 1.7), shade());
     }
 
@@ -682,6 +696,11 @@ export function buildChunk(ctx: BuildCtx, n: number, corners: CornerData[], lod:
     pool.renderOrder = 2;
     group.add(pool);
     triangles += pg.index!.count / 3;
+  }
+  const fw = fingers.build();
+  if (fw) {
+    group.add(fw);
+    triangles += fw.geometry.index!.count / 3;
   }
   const chunk: Chunk = { n, lod, group, placed, glass, pool, water, triangles, feature };
   for (const p of placed) p.chunk = chunk;
