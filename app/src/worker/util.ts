@@ -9,7 +9,16 @@ export interface Env {
   ADMIN_KEY?: string;
   IP_SALT?: string;
   SITE_URL?: string;
+  /** "on" opens picture uploads (corner pictures and visitors' artwork). Anything else, or nothing, keeps them closed. */
+  PICTURES?: string;
 }
+
+/**
+ * Picture uploads are closed unless PICTURES is exactly "on". Alice decided on 24 Nov 2026 that the garden
+ * opens with words and cranes only, until CSAM scanning coverage is confirmed (README, pre-launch item 2).
+ * Fails closed: a missing or misspelt value means closed.
+ */
+export const picturesOpen = (env: Env): boolean => env.PICTURES === 'on';
 
 /** Marks a string as already-safe HTML. Everything else is escaped by html``. */
 export class Raw {

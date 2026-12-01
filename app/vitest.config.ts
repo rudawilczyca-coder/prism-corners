@@ -15,6 +15,8 @@ export default defineConfig(async () => {
             TURNSTILE_SECRET: '1x0000000000000000000000000000000AA',
             ADMIN_KEY: 'test-admin-key-0123456789',
             IP_SALT: 'test-salt',
+            // The existing suites test the picture paths; test/pictures-closed.test.ts covers the launch setting.
+            PICTURES: 'on',
           },
         },
       }),

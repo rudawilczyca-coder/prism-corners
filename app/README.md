@@ -243,6 +243,15 @@ Blocking:
    at all. If it does not, pictures are protected only by pre-moderation, which means a gardener would
    have to look at them: decide on a hash-matching step before a human views anything, or launch without
    picture uploads.
+   **Launch decision (Alice, 24 Nov): no picture uploads at launch.** Since 1 Dec the code obeys it:
+   `PICTURES` in `wrangler.jsonc` is `"off"`, and only the exact value `"on"` opens them (missing or misspelt
+   = closed). Closed means: no picture fields on `/plant`, no artwork form on corners (a hint says it opens
+   later), no add-picture form on the edit page; the server refuses picture files on plant (422), artwork
+   notes (422) and `/api/edit/<token>/images` (403) without reading the bytes, and any body over 64 KB is
+   refused from its `Content-Length` (413). Words, notes, cranes, edits and keepers removing pictures all
+   still work. `test/pictures-closed.test.ts`; the other suites run with `PICTURES: 'on'` (vitest bindings).
+   This item now blocks only the day pictures open, not the launch. The about/terms/privacy drafts still
+   describe pictures: say "later" there in the legal read (item 4).
 3. **OPS.md** does not exist. The shed's banner already points to it. It must hold, in full: the
    suspected-CSAM procedure (never view, block, preserve, report to Dyżurnet.pl, tell Alice), the DSA
    Art. 18 police route, the 1-hour terrorist-content removal order inbox, who answers reports and in what
@@ -279,6 +288,7 @@ Blocking:
    (`wrangler tail`), then either go to Workers Paid ($5/month), upload pictures one at a time, or upload
    straight to R2 with presigned URLs and check them afterwards. The research doc's "re-encode to ≤ 2048 px
    WebP" is also not done on the server (only metadata is stripped; the browser resizes when JS is on).
+   With `PICTURES` off (the launch setting, see item 2) no upload reaches this code, so it does not block launch.
 8. **Auto-hide after N reports: Alice's call.** The research doc proposes it; nothing is implemented.
    Reports only land in the shed. Needs a decision on N (and whether reports from one address count
    once), because it is also a tool for taking someone's memorial down by brigading.

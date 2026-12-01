@@ -6,7 +6,7 @@ import { CornerCard, CornerRow, EditPayload, EditRow, ImageRow, NoteRow, PublicN
 import { LAMP_IDS, lampIcon, shownLamp } from './lamps';
 import { PLANT_IDS, STATES, plantIcon } from './plants';
 import { Strings } from './strings';
-import { Env, Raw, fill, html, monthYear, raw } from './util';
+import { Env, Raw, fill, html, monthYear, raw, picturesOpen } from './util';
 
 export interface FieldError {
   field: string;
@@ -247,6 +247,8 @@ export function cornerPage(
 ): string {
   const c = d.corner;
   const v = d.values || {};
+  // While pictures are closed the artwork form is not offered, whatever the keeper chose.
+  const artOpen = !!c.allow_art && picturesOpen(env);
   const meta = [c.model_label, c.dates].filter(Boolean).join(' · ');
   // Quiet on purpose: no number is shown. The lamp dot carries the (log-scaled) brightness.
   const craneLine = d.cranes === 0 ? s.corner.craneNone : d.cranes === 1 ? s.corner.craneOne : s.corner.craneMany;
@@ -330,6 +332,7 @@ export function cornerPage(
     }
 
     ${!c.allow_notes && !c.allow_art ? html`<p class="hint">${s.corner.notesClosed}</p>` : ''}
+    ${c.allow_art && !artOpen ? html`<p class="hint">${s.corner.artClosed}</p>` : ''}
 
     ${
       c.allow_notes
@@ -349,7 +352,7 @@ export function cornerPage(
         : ''
     }
     ${
-      c.allow_art
+      artOpen
         ? html`<details class="leave"${d.openForm === 'art' ? raw(' open') : ''}>
       <summary>${s.corner.leaveArt}</summary>
       <form method="post" action="/api/corners/${c.slug}/notes" enctype="multipart/form-data">
@@ -460,7 +463,7 @@ ${errors.length ? html`<p class="hint">${s.errors.filesLost}</p>` : ''}
 <form class="plant-form" method="post" action="/api/corners" enctype="multipart/form-data" data-alt-prefill="${s.plantForm.altPrefill}">
   ${cornerFields(s, v)}
 
-  <fieldset class="pictures-field">
+${picturesOpen(env) ? html`<fieldset class="pictures-field">
     <legend>${s.plantForm.picturesLegend}</legend>
     <p class="hint">${s.plantForm.picturesRules}</p>
     <p class="hint">${s.plantForm.picturesPrivacy}</p>
@@ -472,7 +475,7 @@ ${errors.length ? html`<p class="hint">${s.errors.filesLost}</p>` : ''}
         <input id="f-alt${n}" name="alt${n}" maxlength="300" value="${v['alt' + n] || ''}"></p>
     </div>`,
     )}
-  </fieldset>
+  </fieldset>` : html`<p class="hint">${s.plantForm.picturesClosed}</p>`}
 
   ${keeperFields(s, v)}
 
@@ -618,7 +621,9 @@ ${
   }
   ${gone.map((i) => html`<p class="notice">${s.edit.pictureStatus.removed}: “${i.alt_text}”. ${i.removal_reason ? fill(s.edit.reason, { reason: i.removal_reason }) : ''}</p>`)}
   ${
-    shown.length >= 6
+    !picturesOpen(env)
+      ? html`<p class="hint">${s.edit.picturesClosed}</p>`
+      : shown.length >= 6
       ? html`<p class="hint">${s.edit.pictureFull}</p>`
       : html`<details class="leave">
     <summary>${s.edit.pictureAdd}</summary>

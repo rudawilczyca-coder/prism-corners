@@ -3,3 +3,5 @@
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 ADMIN_KEY=dev-admin-key-local-only-0000
 IP_SALT=dev-salt-local-only
+# Pictures are closed by default (wrangler.jsonc). Uncomment to try the picture paths locally:
+# PICTURES=on

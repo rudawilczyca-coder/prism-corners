@@ -15,8 +15,7 @@ import { LampId, isLamp, lampFor, readLamp, shownLamp } from './lamps';
 import { isPlant, isState } from './plants';
 import { Strings } from './strings';
 import {
-  Env, cleanLine, cleanText, fill, hasLink, json, len, now, randomToken, redirect, sha256Hex, slugify, utcDay,
-} from './util';
+  Env, cleanLine, cleanText, fill, hasLink, json, len, now, randomToken, redirect, sha256Hex, slugify, utcDay, picturesOpen } from './util';
 import {
   FieldError, carePage, cornerPage, cornersPage, editPage, gardenPage, messagePage, notFoundPage, plantPage,
   reportPage, shedPage, textPage, wellPage,
@@ -31,6 +30,8 @@ export interface Ctx {
 }
 
 const MAX_BODY = 6 * MAX_IMAGE_BYTES + 2 * 1024 * 1024;
+/** With pictures closed nothing legitimate is bigger than a few text fields, so big bodies are refused before parsing. */
+const MAX_BODY_WORDS = 64 * 1024;
 export const REPORT_REASONS = ['illegal', 'real_person', 'copyright', 'harassment', 'sexual', 'self_harm', 'spam', 'my_content', 'other'];
 
 export function page(body: string, status = 200, headers: Record<string, string> = {}): Response {
@@ -57,7 +58,7 @@ async function readForm(ctx: Ctx): Promise<FormData | Response> {
       ? page(messagePage(s, ctx.env, s.errors.title, s.errors.tooLarge), 413)
       : json({ ok: false, errors: [{ field: '', message: s.errors.tooLarge }] }, 413);
   const declared = Number(ctx.req.headers.get('content-length') || '0');
-  if (declared > MAX_BODY) return tooLarge();
+  if (declared > (picturesOpen(ctx.env) ? MAX_BODY : MAX_BODY_WORDS)) return tooLarge();
   try {
     return await ctx.req.formData();
   } catch {
@@ -393,7 +394,8 @@ export async function plantCorner(ctx: Ctx): Promise<Response> {
   for (const [key, value] of form.entries()) {
     if (/^image\d*$/.test(key) && value && typeof value === 'object' && (value as File).size > 0) fileCount++;
   }
-  if (fileCount > 6) errors.push({ field: 'image1', message: s.errors.tooManyImages });
+  if (fileCount > 0 && !picturesOpen(env)) errors.push({ field: 'image1', message: s.errors.picturesClosed });
+  else if (fileCount > 6) errors.push({ field: 'image1', message: s.errors.tooManyImages });
   else {
     for (let n = 1; n <= 6; n++) {
       const file = fileOf(form, 'image' + n);
@@ -498,10 +500,11 @@ export async function leaveNote(ctx: Ctx, slug: string): Promise<Response> {
     if (!body) errors.push({ field: 'body', message: s.errors.noteRequired });
     else if (len(body) > 500) errors.push({ field: 'body', message: s.errors.noteLong });
   } else {
-    if (!corner.allow_art) errors.push({ field: '', message: s.errors.artOff });
+    if (!picturesOpen(env)) errors.push({ field: '', message: s.errors.picturesClosed });
+    else if (!corner.allow_art) errors.push({ field: '', message: s.errors.artOff });
     if (len(body) > 200) errors.push({ field: 'body', message: s.errors.lineLong });
-    const file = fileOf(form, 'image');
-    if (!file) errors.push({ field: 'image', message: s.errors.artRequired });
+    const file = picturesOpen(env) ? fileOf(form, 'image') : null; // closed: never read the bytes
+    if (!file) { if (picturesOpen(env)) errors.push({ field: 'image', message: s.errors.artRequired }); }
     else {
       img = await checkImage(s, file, 1, 'image', errors);
       alt = checkAlt(s, str(form, 'alt'), 1, 'alt', errors);
@@ -748,6 +751,11 @@ export async function addEditImage(ctx: Ctx, token: string): Promise<Response> {
   if (g instanceof Response) return g;
   const { corner } = g;
   if (corner.status === 'removed') return failed(ctx, 409, [{ field: '', message: s.edit.status.removed }], () => messagePage(s, env, s.errors.title, s.edit.status.removed));
+  if (!picturesOpen(env)) {
+    const errors = [{ field: 'image', message: s.errors.picturesClosed }];
+    if (!ctx.html) return json({ ok: false, errors }, 403);
+    return page(await renderEdit(ctx, token, corner, { errors }), 403, PRIVATE);
+  }
   const form = await readForm(ctx);
   if (form instanceof Response) return form;
   const errors: FieldError[] = [];

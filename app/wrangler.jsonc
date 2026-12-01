@@ -34,7 +34,11 @@
     // matching test SECRET on any host other than localhost, so a forgotten swap fails closed.
     // TODO(deploy): replace with the real Turnstile sitekey for theprism.garden.
     "TURNSTILE_SITEKEY": "1x00000000000000000000AA",
-    "SITE_URL": "https://theprism.garden"
+    "SITE_URL": "https://theprism.garden",
+    // Picture uploads (corner pictures, visitors' artwork). Closed at launch by Alice's decision (24 Nov 2026):
+    // words and cranes only until CSAM scanning coverage is confirmed (README, pre-launch item 2).
+    // Only the exact value "on" opens them; anything else keeps them closed.
+    "PICTURES": "off"
   },
 
   // Secrets (never in this file): ADMIN_KEY, TURNSTILE_SECRET, IP_SALT.
