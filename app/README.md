@@ -253,14 +253,22 @@ Blocking:
      the objects. `POST /api/admin/hold/<id>/release {reason}` ends it and deletes objects nothing else holds or
      uses. `GET /api/admin/holds` lists them. Held pictures are never served, not even to gardeners ("never view").
      Still open: a shed button for it (API only for now), and OPS.md must say who may place/release a hold and
-     how long. The hold also keeps the row's IP hash, which the daily purge would otherwise clear: say so in privacy.
+     how long. ~~The hold also keeps the row's IP hash, which the daily purge would otherwise clear: say so in privacy.~~
+     **Said, 1 Dec** (privacy, "How long we keep things").
 4. **Legal pages.** `/terms`, `/privacy`, `/about` are DRAFTs written by Sable (`src/worker/legal.en.ts`):
    they need a human legal read; the placeholders (controller name and address, contact email, DSA contact
    point: Alice personally or a role mailbox) must be filled; and there is **no Polish version** yet
    (the design asks for EN + PL, including the interface strings in `strings.ts`).
-5. **Retention purge.** The cron only clears rate rows and old IP hashes. Nothing ever deletes `removed`
-   corners, notes or pictures (rows or R2 objects), closed reports, declined edits, or old `mod_log` rows.
-   Decide the periods (the privacy draft must match) and implement them in `purge()`.
+5. ~~**Retention purge.**~~ **Built 1 Dec** (migration 0004, `src/worker/retention.ts`, `test/retention.test.ts`).
+   Every removal now stamps `removed_at`; the daily cron then deletes for good, rows and R2 objects, what has
+   been `removed` for **180 days** (corners with everything under them, notes with their pictures, pictures on
+   their own, declined keeper edits), **closed** reports 3 years after closing, and `mod_log` rows after 3 years.
+   Open reports are never purged. Anything under an active legal hold is skipped entirely (a hold on a
+   corner's note or picture protects the whole corner), and all R2 deletions go through `deleteObjects()`.
+   At most 200 rows per kind per run; each purged corner/note/picture leaves a `purged` row in `mod_log`.
+   The periods are in `RETENTION` and written into the privacy page; **they are Sable's numbers, Alice's to
+   confirm** with the legal read (item 4). Still not purged, on purpose: `pending` things nobody has acted
+   on, and `hidden` things (they are someone's choice).
 6. **Declined-note feedback.** A visitor whose note or artwork is declined is never told (there is no
    account and no link back), although DSA Art. 17 expects a statement of reasons to the uploader. Keepers
    do see reasons on their edit page. Options: a one-time receipt link shown after leaving a note, or say

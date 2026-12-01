@@ -183,6 +183,9 @@ async function act(ctx: Ctx): Promise<Response> {
   const actor = cleanLine(req.headers.get('x-gardener') || '', 40) || 'gardener';
   const t = now();
   const db = env.DB;
+  // SQL fragment for the hide/remove updates below (?1 = status, ?3 = t): a removal stamps removed_at,
+  // which starts the retention clock (retention.ts); hiding leaves it as it was.
+  const removedAt = "CASE WHEN ?1 = 'removed' THEN ?3 ELSE removed_at END";
   let changed = 0;
   let status = '';
 
@@ -201,7 +204,8 @@ async function act(ctx: Ctx): Promise<Response> {
     } else {
       status = action === 'hide' ? 'hidden' : 'removed';
       const from = action === 'hide' ? "('pending', 'live')" : "('pending', 'live', 'hidden')";
-      const r = await db.prepare(`UPDATE corners SET status = ?, removal_reason = ?, updated_at = ? WHERE id = ? AND status IN ${from}`)
+      // removed_at starts the retention clock (retention.ts); hiding does not.
+      const r = await db.prepare(`UPDATE corners SET status = ?1, removal_reason = ?2, updated_at = ?3, removed_at = ${removedAt} WHERE id = ?4 AND status IN ${from}`)
         .bind(status, shown, t, id).run();
       changed = r.meta.changes ?? 0;
     }
@@ -214,7 +218,7 @@ async function act(ctx: Ctx): Promise<Response> {
         await db.prepare("UPDATE corner_edits SET status = 'live' WHERE id = ?").bind(id).run();
       } else {
         status = 'removed';
-        await db.prepare("UPDATE corner_edits SET status = 'removed', removal_reason = ? WHERE id = ?").bind(shown, id).run();
+        await db.prepare("UPDATE corner_edits SET status = 'removed', removal_reason = ?, removed_at = ? WHERE id = ?").bind(shown, t, id).run();
       }
       changed = 1;
     }
@@ -227,10 +231,13 @@ async function act(ctx: Ctx): Promise<Response> {
     } else {
       status = action === 'hide' ? 'hidden' : 'removed';
       const from = action === 'hide' ? "('pending', 'live')" : "('pending', 'live', 'hidden')";
-      const r = await db.prepare(`UPDATE notes SET status = ?, hidden_by = 'gardener', removal_reason = ? WHERE id = ? AND status IN ${from}`)
-        .bind(status, shown, id).run();
+      const r = await db.prepare(`UPDATE notes SET status = ?1, hidden_by = 'gardener', removal_reason = ?2, removed_at = ${removedAt} WHERE id = ?4 AND status IN ${from}`)
+        .bind(status, shown, t, id).run();
       changed = r.meta.changes ?? 0;
-      if (changed) await db.prepare("UPDATE images SET status = ?, removal_reason = ? WHERE note_id = ? AND status != 'removed'").bind(status, shown, id).run();
+      if (changed) {
+        await db.prepare(`UPDATE images SET status = ?1, removal_reason = ?2, removed_at = ${removedAt} WHERE note_id = ?4 AND status != 'removed'`)
+          .bind(status, shown, t, id).run();
+      }
     }
   } else if (type === 'image') {
     if (action === 'approve') {
@@ -240,7 +247,8 @@ async function act(ctx: Ctx): Promise<Response> {
     } else {
       status = action === 'hide' ? 'hidden' : 'removed';
       const from = action === 'hide' ? "('pending', 'live')" : "('pending', 'live', 'hidden')";
-      const r = await db.prepare(`UPDATE images SET status = ?, removal_reason = ? WHERE id = ? AND status IN ${from}`).bind(status, shown, id).run();
+      const r = await db.prepare(`UPDATE images SET status = ?1, removal_reason = ?2, removed_at = ${removedAt} WHERE id = ?4 AND status IN ${from}`)
+        .bind(status, shown, t, id).run();
       changed = r.meta.changes ?? 0;
     }
   } else {

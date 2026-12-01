@@ -123,9 +123,11 @@ ${draft}
 <ul>
 <li>Corners, notes and artwork: until the keeper deletes the corner, or we remove them.</li>
 <li>Deleting a corner from the edit page deletes its pictures, notes and cranes immediately and for good.</li>
-<li>Content removed by a gardener is no longer public; we keep it for [RETENTION PERIOD, e.g. 6 months] in case of a complaint or legal claim, then delete it. [The automatic deletion is not built yet.]</li>
+<li>Content removed by a gardener is no longer public; we keep it for 180 days in case of a complaint or legal claim, then delete it for good, pictures included. Changes a keeper proposed and a gardener declined are deleted after the same 180 days.</li>
 <li>IP hashes: rate-limit counters are deleted daily; hashes stored next to submissions are erased after 7 days.</li>
-<li>Reports and moderation records: [RETENTION PERIOD, e.g. 3 years].</li>
+<li>Reports: 3 years after they are closed. Open reports are kept until they are answered.</li>
+<li>Moderation records: 3 years.</li>
+<li>If something has to be preserved as evidence (for example at the request of the police, or while a complaint is examined), a gardener can place it under a hold. The held copy keeps everything that was stored about it at that moment, including the IP hash, and is not deleted by the rules above until the hold is released with a reason.</li>
 </ul>
 
 <h2>Your rights</h2>

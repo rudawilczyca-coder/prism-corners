@@ -3,6 +3,7 @@
 
 import { adminRoute } from './admin';
 import { NotConfigured, purge } from './guard';
+import { retentionPurge } from './retention';
 import * as P from './public';
 import { strings } from './strings';
 import { Env, json, wantsHtml } from './util';
@@ -108,8 +109,14 @@ export default {
     }
   },
 
-  // Daily purge (see "triggers" in wrangler.jsonc).
+  // Daily purge (see "triggers" in wrangler.jsonc): rate rows and IP hashes (guard.ts),
+  // then what retention says has been removed for long enough (retention.ts).
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(purge(env).then((r) => console.log('purge', JSON.stringify(r))));
+    ctx.waitUntil(
+      purge(env)
+        .then((r) => console.log('purge', JSON.stringify(r)))
+        .then(() => retentionPurge(env))
+        .then((r) => console.log('retention', JSON.stringify(r))),
+    );
   },
 } satisfies ExportedHandler<Env>;
