@@ -252,7 +252,7 @@ Blocking:
    still work. `test/pictures-closed.test.ts`; the other suites run with `PICTURES: 'on'` (vitest bindings).
    This item now blocks only the day pictures open, not the launch. The about/terms/privacy drafts still
    describe pictures: say "later" there in the legal read (item 4).
-3. **OPS.md** does not exist. The shed's banner already points to it. It must hold, in full: the
+3. **OPS.md** ~~does not exist~~ **drafted 1 Dec by Sable** (`OPS.md`): roles, daily rhythm, CSAM, TCO (ABW, 1 hour, 6-month hold), DSA art. 9/10/18, appeals, lost links, keys. Its **[ALICE]** marks and section 9 are the decisions still owed; the one-hour TCO inbox duty is the one that blocks launch. Original brief: the shed's banner already points to it. It must hold, in full: the
    suspected-CSAM procedure (never view, block, preserve, report to Dyżurnet.pl, tell Alice), the DSA
    Art. 18 police route, the 1-hour terrorist-content removal order inbox, who answers reports and in what
    time, lost-edit-link requests, and key rotation.
