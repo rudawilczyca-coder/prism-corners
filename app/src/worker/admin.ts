@@ -8,7 +8,7 @@ import { EditPayload, EditRow, ImageRow } from './db';
 import { isAdmin, ipHash, takeRate } from './guard';
 import { listHolds, placeHold, releaseHold } from './holds';
 import { applyEdit, Ctx, serveObject } from './public';
-import { cleanLine, cleanText, json, now } from './util';
+import { cleanLine, cleanText, json, now, randomToken, sha256Hex } from './util';
 
 type TargetType = 'corner' | 'edit' | 'note' | 'image' | 'report';
 type Action = 'approve' | 'hide' | 'remove' | 'close';
@@ -39,6 +39,8 @@ export async function adminRoute(ctx: Ctx, path: string): Promise<Response> {
   if (req.method === 'POST' && path === '/act') return act(ctx);
   if (req.method === 'GET' && path === '/holds') return listHolds(ctx);
   if (req.method === 'POST' && path === '/hold') return placeHold(ctx);
+  const nl = /^\/corner\/(\d+)\/new-link$/.exec(path);
+  if (req.method === 'POST' && nl) return newLink(ctx, Number(nl[1]));
   const rel = /^\/hold\/(\d+)\/release$/.exec(path);
   if (req.method === 'POST' && rel) return releaseHold(ctx, Number(rel[1]));
   return json({ ok: false, error: 'not_found' }, 404);
@@ -262,4 +264,27 @@ async function act(ctx: Ctx): Promise<Response> {
   await db.prepare('INSERT INTO mod_log (target_type, target_id, action, reason_code, reason_text, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(type, id, action, needsReason ? reasonCode : '', reasonText, actor, t).run();
   return json({ ok: true, type, id, action, status });
+}
+
+// A keeper who lost their edit link (OPS.md section 6). The token is only stored as a hash, so the old link
+// cannot be found or resent: this makes a new one, replaces the hash (the old link stops working at once),
+// logs who did it and why, and returns the new link once. Nobody can see it again after this response.
+async function newLink(ctx: Ctx, id: number): Promise<Response> {
+  const { env, req } = ctx;
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ ok: false, error: 'bad_json' }, 400);
+  }
+  const why = cleanText(typeof body?.reason === 'string' ? body.reason : '').slice(0, 1000);
+  if (!why) return json({ ok: false, error: 'reason_text_required' }, 400);
+  const token = randomToken();
+  const t = now();
+  const r = await env.DB.prepare('UPDATE corners SET edit_token_hash = ? WHERE id = ?').bind(await sha256Hex(token), id).run();
+  if (!(r.meta.changes ?? 0)) return json({ ok: false, error: 'not_found' }, 404);
+  const actor = cleanLine(req.headers.get('x-gardener') || '', 40) || 'gardener';
+  await env.DB.prepare('INSERT INTO mod_log (target_type, target_id, action, reason_code, reason_text, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind('corner', id, 'new_link', 'keeper_request', why, actor, t).run();
+  return json({ ok: true, id, edit_url: `${ctx.url.origin}/edit/${token}` });
 }

@@ -116,22 +116,23 @@ threat to someone's **life or safety**:
 
 ## 6. Keepers: lost link, removal, "is this mine"
 
-The edit link is the only key. Its token is stored only as a hash: **no one can look it up, and there is no
-way to issue a new one yet** (gap, see below).
+The edit link is the only key. Its token is stored only as a hash: **no one can look it up or resend it.**
+A gardener can make a *new* one (shed → the corner's card → "New edit link…"), which kills the old link.
 
 - **"I lost my link and want my corner removed"**: ask for proof it is theirs: the exact words of the about
   text, the companion's name and dates, when it was planted, the lamp they chose. Two or more details that were
   never public (e.g. text from a pending edit, or the time of planting to the hour) are enough. Then remove with
   reason `keeper_request`. When in doubt, hide instead and ask again.
-- **"I lost my link and want to keep editing"**: not possible at launch. Say so kindly; offer to make a small
-  wording change by hand on their behalf, after the same proof, logged with reason `keeper_request`. **[ALICE]**
+- **"I lost my link and want to keep editing"**: after the same proof, make a new edit link in the shed. Write
+  who asked and what proved it in the reason box (it goes to the mod log as `new_link` / `keeper_request`; the
+  link itself is never logged). The link is shown once: copy it into a private reply to the keeper's own
+  address, never a public one. Their old link (and anyone holding it) stops working at once.
 - **Someone else's corner about *my* companion / *me***: real-person and rights issues → `real_person` /
   `no_rights`. Talk to both sides before removing unless it is clearly harmful.
 - **GDPR requests** (copy, correct, delete): same proof; answer within **one month** (GDPR art. 12(3)).
   What there is to send is short: their corner, notes, edits, mod-log entries about them.
 
-**Gap (Sable's, code):** a gardener-side "issue a new edit link" action (new token, old hash replaced, logged).
-Not built; on the list after launch blockers.
+*(Built 2 Dec 2026: `POST /api/admin/corner/<id>/new-link`, test/new-link.test.ts.)*
 
 ## 7. Keys and secrets
 
@@ -141,7 +142,7 @@ Not built; on the list after launch blockers.
 | `IP_SALT` | Worker secret | if it leaked, or yearly | `wrangler secret put IP_SALT`. Today's rate-limit counts reset (harmless). Stored hashes cannot be matched to new ones (also harmless; they die in 7 days anyway). |
 | `TURNSTILE_SECRET` | Worker secret + Turnstile dashboard | if it leaked | Rotate in the Turnstile dashboard, then `wrangler secret put TURNSTILE_SECRET` straight away; writes fail closed in between. |
 | Cloudflare account | Alice (owner), Sable's Gmail (member) | a member leaves or a device is lost | Remove the member, revoke API tokens, check the audit log. |
-| Edit links | keepers only | a keeper says theirs leaked | No rotation yet: see the gap in section 6. Meanwhile hide the corner on request until it can be reissued. |
+| Edit links | keepers only | a keeper says theirs leaked | After proof (section 6), shed → "New edit link…". The leaked one dies at once. |
 
 Once Cloudflare Access protects the shed (README item 1), `ADMIN_KEY` becomes the fallback and gardeners log
 in with their own identity; this table gets an Access row then.
@@ -161,5 +162,5 @@ in with their own identity; this table gets an Access row then.
 2. Queue once a day, reports within 3 days: right?
 3. Who releases holds (proposed: only you); CSAM holds released after Dyżurnet says so or 6 months?
 4. The one-hour TCO duty: phone alert, Sable watching the inbox, or both?
-5. Lost-link keepers: hand edits on their behalf, yes/no?
+5. Lost-link keepers: a new link now exists (section 6). Is "two details never made public" enough proof?
 6. Appeals: who looks again when you are the only gardener?

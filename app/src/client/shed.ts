@@ -41,6 +41,11 @@ const T = {
   releaseNote: 'Releasing finishes any deletion the keeper asked for while it was held.',
   kept: 'What was kept',
   download: 'Download the record',
+  linkOpen: 'New edit link…',
+  linkWhy: 'Who asked, and what proved the corner is theirs (OPS.md section 6)',
+  linkMake: 'Make a new link',
+  linkNote: 'The keeper’s old link stops working at once. The new one is shown here only once: copy it and send it to the keeper privately, never in a public reply.',
+  linkShown: 'New link (shown once):',
   csam: 'If you suspect a picture shows child sexual abuse: do not open or share it. Remove it with the reason “illegal”, and follow OPS.md (preserve, report to Dyżurnet.pl, tell Alice).',
 };
 
@@ -194,6 +199,34 @@ function holdForm(item: Item): HTMLElement | null {
   );
 }
 
+// A keeper who lost their link (OPS.md section 6). The server only keeps a hash, so this can only make a new one.
+function linkForm(item: Item): HTMLElement | null {
+  if (item.type !== 'corner') return null;
+  const uid = `link-${item.id}`;
+  const why = h('input', { id: uid, maxlength: 1000, required: true });
+  const out = h('p', { class: 'shed-link' });
+  const make = async () => {
+    if (!why.value.trim()) return say(T.failed + 'reason_text_required');
+    const res = await api(`/corner/${item.id}/new-link`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ reason: why.value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return say(T.failed + (data.error || res.status));
+    why.value = '';
+    out.replaceChildren(T.linkShown, ' ', h('input', { readonly: true, value: data.edit_url, onfocus: (e: Event) => (e.target as HTMLInputElement).select() }));
+    say(`${T.done} corner ${item.id}: new edit link made.`);
+  };
+  return h('details', { class: 'shed-hold' },
+    h('summary', {}, T.linkOpen),
+    h('p', { class: 'hint' }, T.linkNote),
+    h('p', {}, h('label', { for: uid }, T.linkWhy), why),
+    h('button', { class: 'button quiet small', type: 'button', onclick: make }, T.linkMake),
+    out,
+  );
+}
+
 function card(item: Item, title: string, body: (Node | null)[], allowed: string[]): HTMLElement {
   const flags: string[] = item.flags || [];
   return h('article', { class: 'shed-item' + (flags.length ? ' flagged' : '') },
@@ -201,6 +234,7 @@ function card(item: Item, title: string, body: (Node | null)[], allowed: string[
     ...body,
     allowed.length ? actions(item, allowed, `${item.type}-${item.id}`) : null,
     holdForm(item),
+    linkForm(item),
   );
 }
 
