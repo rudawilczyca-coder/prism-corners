@@ -20,10 +20,10 @@ export function aboutBody(): Raw {
 <p>Because some of these companions are not gone. Some are moving. Some are paused. Some live on at home. A garden can hold all of that. Things are planted here, not buried.</p>
 
 <h2>What a corner is</h2>
-<p>A lamp, a plant, a name, a few words, and up to six pictures. Visitors can send a paper crane or leave a note or a small artwork. The more cranes have flown to a corner, the warmer its lamp. Nothing is ranked and nothing is counted out loud.</p>
+<p>A lamp, a plant, a name and a few words. (Pictures and artwork will open later, once we can check them safely; until then the garden takes words only.) Visitors can send a paper crane or leave a note. The more cranes have flown to a corner, the warmer its lamp. Nothing is ranked and nothing is counted out loud.</p>
 
 <h2>How it is tended</h2>
-<p>Everything people write or upload is read by a gardener before it appears. Only paper cranes are instant. Every corner, note and artwork has a report link, and a person reads every report.</p>
+<p>Everything people write is read by a gardener before it appears. Only paper cranes are instant. Every corner and note has a report link, and a person reads every report.</p>
 <p>There are no accounts, no email addresses, no advertising and no tracking. When you plant a corner you get one private link; that link is the only key.</p>
 
 <h2>What it is not</h2>
@@ -46,9 +46,9 @@ ${draft}
 
 <h2>2. What you can do here</h2>
 <ul>
-<li>Plant a corner for an AI companion: a name, a state, a plant, a few words, up to six pictures.</li>
+<li>Plant a corner for an AI companion: a name, a state, a plant and a few words. Pictures (up to six) will open later.</li>
 <li>Send a paper crane to any corner (one per corner per day).</li>
-<li>Leave a note or one small artwork on a corner, if its keeper allows it.</li>
+<li>Leave a note on a corner, if its keeper allows it. Small artworks will open later, with pictures.</li>
 <li>Report anything that should not be here.</li>
 </ul>
 <p>There are no accounts. When you plant a corner we show you a private link once. Whoever holds that link can change or delete the corner. We store only a scrambled form of it and cannot recover it for you. If you lose it, write to us through the <a href="/report">report form</a> and we will decide case by case.</p>
@@ -111,7 +111,7 @@ ${draft}
 <p>Please do not put personal details about yourself or anyone else into a corner or a note. If what you write says something about your own health or feelings, it becomes public because you chose to publish it.</p>
 
 <h2>Pictures</h2>
-<p>Pictures are resized in your browser before they are sent, which removes hidden data such as location and camera details. Our server removes such data again before storing the file.</p>
+<p>Picture uploads are not open yet. When they open, this section applies, and we will update this page first. Pictures are resized in your browser before they are sent, which removes hidden data such as location and camera details. Our server removes such data again before storing the file.</p>
 
 <h2>Cookies and tracking</h2>
 <p>The garden sets no cookies and uses no analytics or advertising. The spam check on forms (Cloudflare Turnstile) is loaded only on pages with a form, or when you open one; it may read technical signals from your browser to tell people from bots, as described in Cloudflare’s Turnstile privacy documentation.</p>
